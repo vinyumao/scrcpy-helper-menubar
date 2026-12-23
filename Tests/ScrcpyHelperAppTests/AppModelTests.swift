@@ -3,6 +3,25 @@ import XCTest
 
 @MainActor
 final class AppModelTests: XCTestCase {
+    func testLaunchAvailabilityIsPerDeviceAndRequiresBothTools() async throws {
+        let (model, runner, directory) = try makeModel()
+        defer { model.stopTracking(); try? FileManager.default.removeItem(at: directory) }
+        await waitForRequests(1, runner: runner)
+        await runner.complete(0, serial: "A")
+        await waitForDevice("A", model: model)
+        let device = try XCTUnwrap(model.devices.first)
+
+        model.launchingAllSerials = ["B"]
+        XCTAssertTrue(model.canLaunch(device))
+        model.launchingAllSerials.insert(device.sn)
+        XCTAssertFalse(model.canLaunch(device))
+        model.launchingAllSerials.remove(device.sn)
+        model.toolStatus.scrcpyFound = false
+        XCTAssertFalse(model.canLaunch(device))
+        model.toolStatus = ToolStatus(adbFound: false, scrcpyFound: true)
+        XCTAssertFalse(model.canLaunch(device))
+    }
+
     func testRefreshReturnsWhileCommandIsStillPending() async throws {
         let (model, runner, directory) = try makeModel()
         defer { model.stopTracking(); try? FileManager.default.removeItem(at: directory) }

@@ -57,7 +57,14 @@ final class AppModel: ObservableObject {
         refresh()
     }
 
-    var canLaunchScrcpy: Bool { toolStatus.allReady }
+    func canLaunch(_ device: AdbDevice) -> Bool {
+        toolStatus.allReady && !launchingAllSerials.contains(device.sn)
+    }
+
+    func launchDefaultDisplay(for device: AdbDevice) {
+        guard canLaunch(device) else { return }
+        launch(device: device, displayId: preferredDisplay(for: device.sn))
+    }
 
     func refreshIfNeeded() {
         guard !isRefreshing else { return }

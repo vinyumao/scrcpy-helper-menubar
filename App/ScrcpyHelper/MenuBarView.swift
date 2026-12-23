@@ -28,9 +28,9 @@ struct MenuBarView: View {
                     Menu(appModel.deviceTitle(device)) {
                         let preferred = appModel.preferredDisplay(for: device.sn)
                         Button(preferred.map { "打开屏幕 \($0)（已记住）" } ?? "打开默认屏幕") {
-                            appModel.launch(device: device, displayId: preferred)
+                            appModel.launchDefaultDisplay(for: device)
                         }
-                        .disabled(!appModel.canLaunchScrcpy || appModel.launchingAllSerials.contains(device.sn))
+                        .disabled(!appModel.canLaunch(device))
 
                         switch appModel.displayLookups[device.sn] {
                         case .available(let displayIds):
@@ -39,13 +39,13 @@ struct MenuBarView: View {
                                 Button("屏幕 \(displayId)\(displayId == 0 ? "（主屏）" : "")") {
                                     appModel.launch(device: device, displayId: displayId, rememberSelection: true)
                                 }
-                                .disabled(!appModel.canLaunchScrcpy || appModel.launchingAllSerials.contains(device.sn))
+                                .disabled(!appModel.canLaunch(device))
                             }
                             if displayIds.count > 1 {
                                 Button(appModel.launchingAllSerials.contains(device.sn) ? "正在打开所有屏幕…" : "打开所有屏幕") {
                                     appModel.launchAllDisplays(device: device, displayIds: displayIds)
                                 }
-                                .disabled(!appModel.canLaunchScrcpy || appModel.launchingAllSerials.contains(device.sn))
+                                .disabled(!appModel.canLaunch(device))
                             }
                         case .checking:
                             Text("正在检测屏幕…")
