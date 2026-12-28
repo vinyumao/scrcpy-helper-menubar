@@ -1,5 +1,6 @@
 import AppKit
 import ScrcpyHelperCore
+import ServiceManagement
 import SwiftUI
 
 struct SettingsView: View {
@@ -43,6 +44,9 @@ struct SettingsView: View {
 
     private var generalSettings: some View {
         Form {
+            Section("Scrcpy Helper") {
+                LoginItemToggle()
+            }
             Section("工具路径") {
                 HStack {
                     TextField("adb 路径（留空自动查找）", text: Binding(
@@ -143,6 +147,50 @@ struct SettingsView: View {
         panel.allowsMultipleSelection = false
         panel.prompt = "选择"
         if panel.runModal() == .OK, let url = panel.url { onPick(url.path) }
+    }
+}
+
+private struct LoginItemToggle: View {
+    @EnvironmentObject private var appModel: AppModel
+    @State private var status = SMAppService.Status.notRegistered
+
+    var body: some View {
+        Toggle("登录时打开", isOn: Binding(
+            get: { status == .enabled },
+            set: setEnabled
+        ))
+        .toggleStyle(.switch)
+        .disabled(status == .requiresApproval)
+        .onAppear { status = SMAppService.mainApp.status }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            status = SMAppService.mainApp.status
+        }
+
+        if status == .requiresApproval {
+            HStack {
+                Text("请在系统设置中允许 Scrcpy Helper 登录时打开。")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("打开登录项设置") { SMAppService.openSystemSettingsLoginItems() }
+            }
+        } else {
+            Text("登录 Mac 后自动启动 Scrcpy Helper。更改立即生效。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func setEnabled(_ enabled: Bool) {
+        let service = SMAppService.mainApp
+        defer { status = service.status }
+        do {
+            if enabled {
+                try service.register()
+            } else {
+                try service.unregister()
+            }
+        } catch {
+            appModel.lastError = "无法更改“登录时打开”设置。\(error.localizedDescription)"
+        }
     }
 }
 
